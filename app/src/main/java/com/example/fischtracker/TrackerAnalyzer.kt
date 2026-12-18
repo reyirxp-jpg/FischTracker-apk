@@ -48,8 +48,8 @@ object TrackerAnalyzer {
                     }
                 }
             }
-            bitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
-            recognizer.process(InputImage.fromBitmap(bitmap, 0))
+            val frameBitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+            recognizer.process(InputImage.fromBitmap(frameBitmap, 0))
                 .addOnSuccessListener { result ->
                     val text = result.text.uppercase()
                     status = when {
@@ -60,10 +60,9 @@ object TrackerAnalyzer {
                 }
                 .addOnFailureListener { status = "No se pudo leer el texto de esta imagen" }
                 .addOnCompleteListener {
-                    bitmap?.recycle()
+                    frameBitmap.recycle()
                     busy.set(false)
                 }
-            bitmap = null
         } catch (_: Exception) {
             bitmap?.recycle()
             status = "Error al analizar la imagen"
