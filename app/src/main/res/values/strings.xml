@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Fisch Tracker</string>
+    <string name="accessibility_service_description">Permite a FischTracker tocar únicamente el botón SHAKE reconocido en la pantalla durante la pesca.</string>
 </resources>
