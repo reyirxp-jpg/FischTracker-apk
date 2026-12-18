@@ -5,12 +5,14 @@ import android.media.Image
 import android.os.SystemClock
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
 
 /**
- * Local-only OCR helper. It reports visible Fisch UI prompts; it does not tap
- * the screen or make gameplay decisions.
+ * Local-only OCR helper. Finds the random SHAKE prompt and the reel prompt.
+ * It reports approximate screen coordinates for diagnostics; it never taps.
  */
 object TrackerAnalyzer {
     @Volatile var status: String = "Esperando imagen del juego"
@@ -22,11 +24,14 @@ object TrackerAnalyzer {
 
     fun analyze(image: Image) {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastFrameAt < 450 || !busy.compareAndSet(false, true)) return
+        if (now - lastFrameAt < 500 || !busy.compareAndSet(false, true)) return
         lastFrameAt = now
-        var bitmap: Bitmap? = null
+        var frameBitmap: Bitmap? = null
         try {
-            val plane = image.planes.firstOrNull() ?: return
+            val plane = image.planes.firstOrNull() ?: run {
+                busy.set(false)
+                return
+            }
             val buffer = plane.buffer
             val width = image.width
             val height = image.height
@@ -48,23 +53,44 @@ object TrackerAnalyzer {
                     }
                 }
             }
-            val frameBitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
-            recognizer.process(InputImage.fromBitmap(frameBitmap, 0))
+            frameBitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+            val bitmap = frameBitmap ?: run {
+                busy.set(false)
+                return
+            }
+            recognizer.process(InputImage.fromBitmap(bitmap, 0))
                 .addOnSuccessListener { result ->
-                    val text = result.text.uppercase()
+                    val shake = result.textBlocks.flatMap { it.lines }
+                        .firstOrNull { it.text.contains("SHAKE", ignoreCase = true) }
+                    val reel = result.textBlocks.flatMap { it.lines }
+                        .firstOrNull {
+                            val t = it.text.uppercase()
+                            "TAP" in t && "HOLD" in t
+                        }
                     status = when {
-                        "SHAKE" in text -> "Botón SHAKE detectado en pantalla"
-                        "TAP" in text && "HOLD" in text -> "Minijuego detectado: mantén y suelta según la barra"
-                        else -> "Pantalla analizada; esperando SHAKE o minijuego"
+                        shake != null -> {
+                            val box = shake.boundingBox
+                            if (box != null) {
+                                val cx = (box.centerX().toFloat() / width * 100).roundToInt()
+                                val cy = (box.centerY().toFloat() / height * 100).roundToInt()
+                                "SHAKE detectado · centro aprox. $cx% X, $cy% Y"
+                            } else "Botón SHAKE detectado"
+                        }
+                        reel != null -> "Minijuego detectado · buscando zona y pez"
+                        else -> "Pantalla analizada · esperando SHAKE o minijuego"
                     }
                 }
-                .addOnFailureListener { status = "No se pudo leer el texto de esta imagen" }
+                .addOnFailureListener {
+                    status = "No se pudo leer el texto de esta imagen"
+                }
                 .addOnCompleteListener {
-                    frameBitmap.recycle()
+                    frameBitmap?.recycle()
+                    frameBitmap = null
                     busy.set(false)
                 }
         } catch (_: Exception) {
-            bitmap?.recycle()
+            frameBitmap?.recycle()
+            frameBitmap = null
             status = "Error al analizar la imagen"
             busy.set(false)
         }
