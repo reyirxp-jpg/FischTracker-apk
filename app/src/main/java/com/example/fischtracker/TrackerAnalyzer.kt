@@ -76,7 +76,11 @@ object TrackerAnalyzer {
                                 "SHAKE detectado · centro aprox. $cx% X, $cy% Y"
                             } else "Botón SHAKE detectado"
                         }
-                        reel != null -> "Minijuego detectado · buscando zona y pez"
+                        reel != null -> {
+                            val promptTop = reel.boundingBox?.top
+                            val visual = VisualBarDetector.detect(bitmap, promptTop)
+                            "Minijuego detectado · ${visual.description} · confianza ${visual.confidence}%"
+                        }
                         else -> "Pantalla analizada · esperando SHAKE o minijuego"
                     }
                 }
