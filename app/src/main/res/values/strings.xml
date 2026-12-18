@@ -1,4 +1,3 @@
 <resources>
     <string name="app_name">Fisch Tracker</string>
-    <string name="svc_desc">Mantiene pulsada la pantalla para que la barra siga al pez.</string>
 </resources>
