@@ -1,0 +1,16 @@
+FISCH TRACKER para Android (proyecto de codigo fuente)
+
+Como obtener el APK:
+1. Abre la pestana Actions del repositorio.
+2. Selecciona Build APK y espera a que termine.
+3. Entra al run terminado y descarga el artefacto FischTracker-apk.
+4. Descomprime el artefacto e instala app-debug.apk permitiendo apps desconocidas.
+
+Uso:
+1. Abre la app y activa Fisch Tracker en Accesibilidad.
+2. Inicia la captura de pantalla y acepta el permiso.
+3. Abre Roblox/Fisch. Aparece un panel flotante: ≡ mover, ▶ iniciar/parar, ⚙ calibrar.
+4. En el minijuego toca ⚙ y sigue los cinco puntos de calibracion indicados.
+5. Pulsa ▶ para iniciar el seguimiento. Ajusta tolerancia, zona muerta e invertir si hace falta.
+
+Nota: el seguimiento depende de los colores y la posicion del minijuego; puede requerir calibracion y no se garantiza compatibilidad con todas las versiones/dispositivos.
