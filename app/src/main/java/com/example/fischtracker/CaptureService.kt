@@ -7,7 +7,6 @@ import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
-import android.media.Image
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -18,8 +17,6 @@ import android.view.WindowManager
 class CaptureService : Service() {
     companion object {
         @Volatile var running = false
-        private val lock = Any()
-        private var last: Image? = null
     }
 
     private var projection: MediaProjection? = null
@@ -34,7 +31,7 @@ class CaptureService : Service() {
         manager.createNotificationChannel(NotificationChannel("cap", "Captura de pantalla", NotificationManager.IMPORTANCE_LOW))
         val notification = Notification.Builder(this, "cap")
             .setContentTitle("Fisch Tracker: captura activa")
-            .setContentText("La captura permanece activa hasta que la detengas.")
+            .setContentText("Análisis local activo; detén la captura cuando termines.")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .build()
         if (Build.VERSION.SDK_INT >= 29) {
@@ -76,9 +73,10 @@ class CaptureService : Service() {
         reader = imageReader
         imageReader.setOnImageAvailableListener({ source ->
             val image = source.acquireLatestImage() ?: return@setOnImageAvailableListener
-            synchronized(lock) {
-                last?.close()
-                last = image
+            try {
+                TrackerAnalyzer.analyze(image)
+            } finally {
+                image.close()
             }
         }, handler)
 
@@ -94,7 +92,7 @@ class CaptureService : Service() {
         display?.release()
         reader?.close()
         projection?.stop()
-        synchronized(lock) { last?.close(); last = null }
+        TrackerAnalyzer.close()
         thread?.quitSafely()
         super.onDestroy()
     }
