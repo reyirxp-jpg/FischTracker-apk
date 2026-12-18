@@ -1,4 +1,4 @@
-name: Build APK
+name: Build FischTracker
 on:
   push:
     branches: [main]
@@ -17,10 +17,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build debug APK and release AAB
+        run: |
+          gradle assembleDebug bundleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: FischTracker-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: FischTracker-builds
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
